@@ -15,10 +15,17 @@ data class Indicator(
 data class Photo(val id: String, val path: String)
 data class Signature(val role: String, val name: String, val path: String)
 data class VisitDetail(
-    val id: String, val date: String, val stage: String, val final: Boolean,
+    val id: String, val schoolId: String, val date: String, val stage: String, val final: Boolean,
     val schoolName: String, val npsn: String?, val principal: String?,
-    val supervisor: String, val supervisorNip: String?,
+    val supervisor: String, val supervisorNip: String?, val location: Location?,
 )
+/** Rekomendasi dari kunjungan sebelumnya. status = hasil cek pada visitasi ini. */
+data class FollowUp(
+    val answerId: String, val visitDate: String, val aspect: String,
+    val recommendation: String, val previous: String, val status: String?,
+)
+data class Location(val latitude: Double, val longitude: Double, val accuracy: Double)
+val FOLLOW_UP_STATUSES = listOf("belum", "proses", "selesai")
 data class Answer(val score: Int? = null, val note: String = "", val recommendation: String = "")
 
 val STAGES = listOf(
@@ -101,14 +108,17 @@ class Repository(context: Context) {
     }.toMap()
 
     fun visit(visitId: String): VisitDetail = query(
-        """SELECT v.id, v.tanggal, v.tahap, v.status, s.nama, s.npsn, s.kepsek_nama, p.nama, p.nip
+        """SELECT v.id, v.sekolah_id, v.tanggal, v.tahap, v.status, s.nama, s.npsn, s.kepsek_nama, p.nama, p.nip,
+                  v.latitude, v.longitude, v.akurasi_m
            FROM visitasi v JOIN sekolah s ON s.id = v.sekolah_id
            JOIN pengawas p ON p.id = v.pengawas_id WHERE v.id = ?""",
         visitId,
     ) {
         VisitDetail(
-            it.getString(0), it.getString(1), it.getString(2), it.getString(3) == "final",
-            it.getString(4), it.getString(5), it.getString(6), it.getString(7), it.getString(8),
+            it.getString(0), it.getString(1), it.getString(2), it.getString(3),
+            it.getString(4) == "final", it.getString(5), it.getString(6), it.getString(7),
+            it.getString(8), it.getString(9),
+            if (it.isNull(10)) null else Location(it.getDouble(10), it.getDouble(11), it.getDouble(12)),
         )
     }.first()
 
@@ -172,6 +182,55 @@ class Repository(context: Context) {
         if (db.update("laporan", values, "visitasi_id = ?", arrayOf(visitId)) == 0) {
             values.put("id", newId()); values.put("visitasi_id", visitId)
             db.insertOrThrow("laporan", null, values)
+        }
+    }
+
+    fun saveLocation(visitId: String, location: Location) {
+        requireDraft(visitId)
+        db.update("visitasi", ContentValues().apply {
+            put("latitude", location.latitude); put("longitude", location.longitude)
+            put("akurasi_m", location.accuracy); put("updated_at", now())
+        }, "id = ?", arrayOf(visitId))
+    }
+
+    /**
+     * Rekomendasi dari visitasi final lain di sekolah yang sama dan belum ditutup.
+     * Untuk visitasi final, hanya yang dicek pada visitasi itu.
+     */
+    fun followUps(schoolId: String, visitId: String = ""): List<FollowUp> {
+        val final = visitId.isNotEmpty() && visit(visitId).final
+        val latest = """(SELECT t.status FROM tindak_lanjut t JOIN visitasi c ON c.id = t.visitasi_id
+            WHERE t.jawaban_id = j.id AND c.status = 'final' AND c.id <> ?
+            ORDER BY t.updated_at DESC LIMIT 1)"""
+        val all = query(
+            """SELECT j.id, v.tanggal, i.aspek, j.rekomendasi, COALESCE($latest, 'belum'),
+                      (SELECT status FROM tindak_lanjut WHERE jawaban_id = j.id AND visitasi_id = ?)
+               FROM jawaban j JOIN visitasi v ON v.id = j.visitasi_id
+               JOIN indikator i ON i.id = j.indikator_id
+               WHERE v.sekolah_id = ? AND v.id <> ? AND v.status = 'final' AND v.deleted_at IS NULL
+                 AND TRIM(COALESCE(j.rekomendasi, '')) <> ''
+               ORDER BY v.tanggal, i.urutan""",
+            visitId, visitId, schoolId, visitId,
+        ) {
+            FollowUp(
+                it.getString(0), it.getString(1), it.getString(2), it.getString(3),
+                it.getString(4), it.getString(5),
+            )
+        }
+        return if (final) all.filter { it.status != null }
+        else all.filter { it.previous != "selesai" }
+    }
+
+    fun saveFollowUp(visitId: String, answerId: String, status: String) {
+        requireDraft(visitId)
+        val values = ContentValues().apply { put("status", status); put("updated_at", now()) }
+        val changed = db.update(
+            "tindak_lanjut", values, "visitasi_id = ? AND jawaban_id = ?", arrayOf(visitId, answerId),
+        )
+        if (changed == 0) {
+            values.put("id", newId()); values.put("visitasi_id", visitId)
+            values.put("jawaban_id", answerId)
+            db.insertOrThrow("tindak_lanjut", null, values)
         }
     }
 

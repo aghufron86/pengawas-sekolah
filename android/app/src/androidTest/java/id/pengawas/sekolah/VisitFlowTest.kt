@@ -6,6 +6,7 @@ import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import id.pengawas.sekolah.data.Answer
+import id.pengawas.sekolah.data.Location
 import id.pengawas.sekolah.data.Repository
 import id.pengawas.sekolah.data.Signature
 import id.pengawas.sekolah.pdf.createReport
@@ -64,5 +65,29 @@ class VisitFlowTest {
             assertTrue(it.pageCount > 3)
         }
         shareUri(context, file) // FileProvider harus mengenali folder laporan.
+
+        // Kunjungan berikutnya: semua rekomendasi lama muncul untuk dicek.
+        val school = repository.schools().single().id
+        val second = repository.createVisit(school, "mengevaluasi")
+        val open = repository.followUps(school, second)
+        assertEquals(21, open.size) // indikator pertama tanpa rekomendasi
+        repository.saveLocation(second, Location(-6.2, 106.6, 8.0))
+        repository.saveFollowUp(second, open[0].answerId, "proses")
+        repository.saveFollowUp(second, open[0].answerId, "selesai")
+        repository.saveFollowUp(second, open[1].answerId, "proses")
+        // Selama masih draf, yang ditandai selesai tetap terlihat dan belum dianggap ditutup.
+        assertEquals(21, repository.followUps(school, second).size)
+        assertEquals(21, repository.followUps(school).size)
+        repository.finalizeVisit(
+            second,
+            listOf(
+                Signature("pengawas", "Pengawas Contoh", picture("ttd")),
+                Signature("kepala_sekolah", "Kepala Contoh", picture("ttd")),
+            ),
+        )
+        assertEquals(20, repository.followUps(school).size)
+        assertEquals(2, repository.followUps(school, second).size)
+        assertEquals(8.0, repository.visit(second).location!!.accuracy, 0.0)
+        assertTrue(createReport(context, repository, second).length() > 0)
     }
 }

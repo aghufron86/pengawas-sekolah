@@ -57,3 +57,7 @@ erDiagram
 ## Privasi
 
 Jangan mengunggah data asli (nama, NIP, foto, hasil penilaian sekolah) ke repositori ini.
+
+## Lisensi
+
+[MIT](LICENSE). Isi instrumen di `database/seed.sql` berasal dari dokumen instrumen yang dipakai pengawas; hak atas teks aslinya tetap pada penyusunnya.

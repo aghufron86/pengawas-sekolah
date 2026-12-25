@@ -46,6 +46,12 @@ jobs:
         run: |
           ./gradlew testDebugUnitTest assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "pengawas-sekolah-$JENIS.apk"
+      - name: Tampilkan sidik jari kunci
+        working-directory: android
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          sha1="$("$apksigner" verify --print-certs "pengawas-sekolah-$JENIS.apk" | sed -n 's/.*SHA-1 digest: //p')"
+          echo "::notice title=SHA-1 kunci $JENIS::$sha1"
       - uses: actions/upload-artifact@v4
         with:
           name: pengawas-sekolah-apk-${{ env.JENIS }}

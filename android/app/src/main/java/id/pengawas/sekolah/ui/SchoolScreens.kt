@@ -7,7 +7,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +25,7 @@ private fun label(stage: String) =
     stage.replace('_', ' ').replaceFirstChar { it.uppercase() }
 
 @Composable
-fun ProfileScreen(repository: Repository, onSaved: () -> Unit) = Screen("Profil pengawas") {
+fun ProfileScreen(repository: Repository, onRestore: () -> Unit, onSaved: () -> Unit) = Screen("Profil pengawas") {
     var name by rememberSaveable { mutableStateOf("") }
     var nip by rememberSaveable { mutableStateOf("") }
     Field("Nama", name) { name = it }
@@ -32,6 +34,7 @@ fun ProfileScreen(repository: Repository, onSaved: () -> Unit) = Screen("Profil 
         onClick = { repository.saveSupervisor(name.trim(), nip.trim()); onSaved() },
         enabled = name.isNotBlank(),
     ) { Text("Simpan") }
+    TextButton(onClick = onRestore) { Text("Sudah punya cadangan? Pulihkan") }
 }
 
 @Composable
@@ -47,6 +50,7 @@ fun HomeScreen(repository: Repository, open: (String) -> Unit) = Screen("Sekolah
         }
     }
     Button(onClick = { open("tambah") }) { Text("Tambah sekolah") }
+    OutlinedButton(onClick = { open("cadangan") }) { Text("Cadangan Drive") }
 }
 
 @Composable

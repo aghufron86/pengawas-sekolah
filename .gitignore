@@ -1,0 +1,9 @@
+*.db
+*.sqlite
+*.docx
+*.pdf
+*.jks
+*.keystore
+local.properties
+client_secret*.json
+google-services.json

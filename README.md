@@ -1,0 +1,59 @@
+# Aplikasi Pengawas Sekolah
+
+Rencana aplikasi Android untuk membantu pengawas sekolah mencatat visitasi di lapangan, termasuk tanpa sinyal internet.
+
+**Status:** tahap rancangan. Yang tersedia baru skema database; aplikasi Android belum dibuat.
+
+## Rencana fitur versi pertama
+
+- Data sekolah binaan dan guru
+- Pengisian instrumen (skor 1–4, catatan/temuan, rekomendasi)
+- Foto bukti, tanda tangan di layar, koordinat GPS
+- Pemantauan rencana tindak lanjut (Belum, Proses, Selesai)
+- Berita Acara PDF
+- Salinan data ke Google Drive milik pengawas sendiri
+
+## Database
+
+| File | Isi |
+| --- | --- |
+| `database/schema.sql` | 12 tabel SQLite dan tampilan `rtl_terbuka` |
+| `database/seed.sql` | 22 indikator dari Instrumen Pemetaan Mutu Satuan Pendidikan 2025 |
+
+Membuat database contoh:
+
+```bash
+cat database/schema.sql database/seed.sql | sqlite3 pengawas.db
+```
+
+Aktifkan `PRAGMA foreign_keys = ON;` pada setiap koneksi.
+
+### Hubungan antar tabel
+
+```mermaid
+erDiagram
+  sekolah ||--o{ guru : memiliki
+  sekolah ||--o{ visitasi : dikunjungi
+  pengawas ||--o{ visitasi : melakukan
+  instrumen ||--o{ indikator : berisi
+  instrumen ||--o{ visitasi : dipakai
+  indikator ||--o{ rubrik_skor : dijelaskan
+  indikator ||--o{ jawaban : dinilai
+  visitasi ||--o{ jawaban : berisi
+  jawaban ||--o{ foto : dibuktikan
+  jawaban ||--o{ tindak_lanjut : dipantau
+  visitasi ||--o{ tindak_lanjut : mengecek
+  visitasi ||--o{ tanda_tangan : disahkan
+  visitasi ||--o{ laporan : menghasilkan
+```
+
+## Yang belum pasti
+
+- Rubrik arti skor 1–4 (tabel `rubrik_skor` masih kosong)
+- Format resmi Berita Acara
+- Jenis tanda tangan yang diterima dinas
+- Apakah akun `belajar.id` mengizinkan akses aplikasi ke Drive
+
+## Privasi
+
+Jangan mengunggah data asli (nama, NIP, foto, hasil penilaian sekolah) ke repositori ini.

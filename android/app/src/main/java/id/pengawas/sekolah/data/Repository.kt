@@ -7,10 +7,17 @@ import java.time.LocalDate
 import java.util.UUID
 
 data class School(val id: String, val npsn: String?, val name: String, val principal: String?)
-data class Visit(val id: String, val date: String, val stage: String, val filled: Int)
+data class Visit(val id: String, val date: String, val stage: String, val filled: Int, val final: Boolean)
 data class Indicator(
     val id: String, val order: Int, val group: String, val component: String,
     val aspect: String, val text: String,
+)
+data class Photo(val id: String, val path: String)
+data class Signature(val role: String, val name: String, val path: String)
+data class VisitDetail(
+    val id: String, val date: String, val stage: String, val final: Boolean,
+    val schoolName: String, val npsn: String?, val principal: String?,
+    val supervisor: String, val supervisorNip: String?,
 )
 data class Answer(val score: Int? = null, val note: String = "", val recommendation: String = "")
 
@@ -54,11 +61,12 @@ class Repository(context: Context) {
 
     fun visits(schoolId: String): List<Visit> = query(
         """SELECT v.id, v.tanggal, v.tahap,
-                  (SELECT COUNT(*) FROM jawaban j WHERE j.visitasi_id = v.id AND j.skor IS NOT NULL)
+                  (SELECT COUNT(*) FROM jawaban j WHERE j.visitasi_id = v.id AND j.skor IS NOT NULL),
+                  v.status
            FROM visitasi v WHERE v.sekolah_id = ? AND v.deleted_at IS NULL
            ORDER BY v.tanggal DESC, v.updated_at DESC""",
         schoolId,
-    ) { Visit(it.getString(0), it.getString(1), it.getString(2), it.getInt(3)) }
+    ) { Visit(it.getString(0), it.getString(1), it.getString(2), it.getInt(3), it.getString(4) == "final") }
 
     fun createVisit(schoolId: String, stage: String): String {
         val supervisor = query("SELECT id FROM pengawas LIMIT 1") { it.getString(0) }.first()
@@ -92,7 +100,83 @@ class Repository(context: Context) {
         )
     }.toMap()
 
+    fun visit(visitId: String): VisitDetail = query(
+        """SELECT v.id, v.tanggal, v.tahap, v.status, s.nama, s.npsn, s.kepsek_nama, p.nama, p.nip
+           FROM visitasi v JOIN sekolah s ON s.id = v.sekolah_id
+           JOIN pengawas p ON p.id = v.pengawas_id WHERE v.id = ?""",
+        visitId,
+    ) {
+        VisitDetail(
+            it.getString(0), it.getString(1), it.getString(2), it.getString(3) == "final",
+            it.getString(4), it.getString(5), it.getString(6), it.getString(7), it.getString(8),
+        )
+    }.first()
+
+    /** Visitasi final tidak boleh diubah. */
+    private fun requireDraft(visitId: String) = check(!visit(visitId).final) { "Visitasi sudah final" }
+
+    private fun answerId(visitId: String, indicatorId: String): String? = query(
+        "SELECT id FROM jawaban WHERE visitasi_id = ? AND indikator_id = ?", visitId, indicatorId,
+    ) { it.getString(0) }.firstOrNull()
+
+    fun photos(visitId: String, indicatorId: String): List<Photo> = query(
+        """SELECT f.id, f.path_lokal FROM foto f JOIN jawaban j ON j.id = f.jawaban_id
+           WHERE j.visitasi_id = ? AND j.indikator_id = ? AND f.deleted_at IS NULL
+           ORDER BY f.diambil_at""",
+        visitId, indicatorId,
+    ) { Photo(it.getString(0), it.getString(1)) }
+
+    fun addPhoto(visitId: String, indicatorId: String, path: String) {
+        requireDraft(visitId)
+        if (answerId(visitId, indicatorId) == null) saveAnswer(visitId, indicatorId, Answer())
+        db.insertOrThrow("foto", null, ContentValues().apply {
+            put("id", newId()); put("jawaban_id", answerId(visitId, indicatorId))
+            put("path_lokal", path); put("diambil_at", now())
+        })
+    }
+
+    fun deletePhoto(visitId: String, photoId: String) {
+        requireDraft(visitId)
+        db.update("foto", ContentValues().apply { put("deleted_at", now()) }, "id = ?", arrayOf(photoId))
+    }
+
+    fun signatures(visitId: String): List<Signature> = query(
+        "SELECT peran, nama, path_lokal FROM tanda_tangan WHERE visitasi_id = ?", visitId,
+    ) { Signature(it.getString(0), it.getString(1), it.getString(2)) }
+
+    /** Menyimpan kedua tanda tangan dan mengunci visitasi dalam satu transaksi. */
+    fun finalizeVisit(visitId: String, signatures: List<Signature>) {
+        requireDraft(visitId)
+        require(signatures.map { it.role }.toSet() == setOf("pengawas", "kepala_sekolah"))
+        val database = db
+        database.beginTransaction()
+        try {
+            signatures.forEach {
+                database.insertOrThrow("tanda_tangan", null, ContentValues().apply {
+                    put("id", newId()); put("visitasi_id", visitId); put("peran", it.role)
+                    put("nama", it.name); put("path_lokal", it.path); put("ditandatangani_at", now())
+                })
+            }
+            database.update(
+                "visitasi", ContentValues().apply { put("status", "final"); put("updated_at", now()) },
+                "id = ?", arrayOf(visitId),
+            )
+            database.setTransactionSuccessful()
+        } finally {
+            database.endTransaction()
+        }
+    }
+
+    fun recordReport(visitId: String, path: String) {
+        val values = ContentValues().apply { put("path_lokal", path); put("dibuat_at", now()) }
+        if (db.update("laporan", values, "visitasi_id = ?", arrayOf(visitId)) == 0) {
+            values.put("id", newId()); values.put("visitasi_id", visitId)
+            db.insertOrThrow("laporan", null, values)
+        }
+    }
+
     fun saveAnswer(visitId: String, indicatorId: String, answer: Answer) {
+        requireDraft(visitId)
         val values = ContentValues().apply {
             put("skor", answer.score); put("catatan", answer.note)
             put("rekomendasi", answer.recommendation); put("updated_at", now())

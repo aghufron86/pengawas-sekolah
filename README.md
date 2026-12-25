@@ -2,7 +2,7 @@
 
 Rencana aplikasi Android untuk membantu pengawas sekolah mencatat visitasi di lapangan, termasuk tanpa sinyal internet.
 
-**Status:** versi awal. Aplikasi sudah bisa mencatat profil, sekolah, visitasi, dan 22 indikator. Foto, tanda tangan, GPS, tindak lanjut, PDF, dan cadangan Drive belum dibuat.
+**Status:** versi awal. Aplikasi sudah bisa mencatat profil, sekolah, visitasi, dan 22 indikator, mengambil foto bukti, menerima tanda tangan di layar, dan membuat Berita Acara PDF (format sementara). GPS, tindak lanjut, dan cadangan Drive belum dibuat.
 
 ## Rencana fitur versi pertama
 

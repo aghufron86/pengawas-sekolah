@@ -43,6 +43,11 @@ fun App(repository: Repository) {
                 "tambah" -> AddSchoolScreen(repository, back)
                 "sekolah" -> SchoolScreen(repository, route[1], open)
                 "visitasi" -> IndicatorListScreen(repository, route[1], open)
+                "tinjau" -> ReviewScreen(repository, route[1]) {
+                    // Kembali ke daftar tidak diperlukan lagi setelah final.
+                    stack = ArrayList(stack.dropLast(2) + "laporan|${route[1]}")
+                }
+                "laporan" -> ReportScreen(repository, route[1])
                 "indikator" -> IndicatorScreen(repository, route[1], route[2].toInt()) { next ->
                     if (next == null) back()
                     else stack = ArrayList(stack.dropLast(1) + "indikator|${route[1]}|$next")

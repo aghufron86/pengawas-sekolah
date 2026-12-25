@@ -42,6 +42,7 @@ fun IndicatorListScreen(repository: Repository, visitId: String, open: (String) 
                 }
             }
         }
+        Button(onClick = { open("tinjau|$visitId") }) { Text("Tinjau dan tanda tangan") }
     }
 }
 
@@ -75,6 +76,7 @@ fun IndicatorScreen(
         Field("Rekomendasi", answer.recommendation, lines = 3) {
             update(answer.copy(recommendation = it))
         }
+        PhotoSection(repository, visitId, item.id) 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (order > 1) OutlinedButton(onClick = { onMove(order - 1) }) { Text("Sebelumnya") }
             if (order < indicators.size) Button(onClick = { onMove(order + 1) }) { Text("Berikutnya") }

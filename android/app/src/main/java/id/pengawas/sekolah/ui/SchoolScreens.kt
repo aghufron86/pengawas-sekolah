@@ -85,10 +85,10 @@ fun SchoolScreen(repository: Repository, schoolId: String, open: (String) -> Uni
         Text("Riwayat", style = MaterialTheme.typography.titleMedium)
         if (visits.isEmpty()) Text("Belum ada visitasi.")
         visits.forEach { visit ->
-            Card(onClick = { open("visitasi|${visit.id}") }, modifier = Modifier.fillMaxWidth()) {
+            Card(onClick = { open((if (visit.final) "laporan|" else "visitasi|") + visit.id) }, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Text("${visit.date} · ${label(visit.stage)}")
-                    Text("${visit.filled} indikator terisi")
+                    Text("${visit.filled} indikator terisi · ${if (visit.final) "final" else "draf"}")
                 }
             }
         }

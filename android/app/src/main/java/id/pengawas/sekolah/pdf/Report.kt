@@ -94,6 +94,21 @@ fun createReport(context: Context, repository: Repository, visitId: String): Fil
     out.text("Tahap: ${visit.stage.replace('_', ' ')}")
     out.text("Pengawas: ${visit.supervisor} (NIP ${visit.supervisorNip?.ifBlank { null } ?: "-"})")
 
+    visit.location?.let {
+        out.text(String.format(Locale.US, "Lokasi: %.6f, %.6f (±%.0f m)", it.latitude, it.longitude, it.accuracy))
+    }
+
+    val followUps = repository.followUps(visit.schoolId, visitId)
+    if (followUps.isNotEmpty()) {
+        out.advance(8)
+        out.text("Tindak lanjut kunjungan sebelumnya", 12f, true)
+        followUps.forEach {
+            out.text("${it.visitDate} · ${it.aspect} — ${it.status}", bold = true)
+            out.text(it.recommendation)
+        }
+        out.advance(8)
+    }
+
     val scores = indicators.mapNotNull { answers[it.id]?.score }
     val average = if (scores.isEmpty()) "-"
         else String.format(Locale("id"), "%.2f", scores.average())

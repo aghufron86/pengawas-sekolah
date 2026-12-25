@@ -30,7 +30,7 @@ fun App(repository: Repository) {
     var stack by rememberSaveable {
         mutableStateOf(arrayListOf(if (repository.hasSupervisor()) "beranda" else "profil"))
     }
-    val open: (String) -> Unit = { stack = ArrayList(stack + it) }
+    val open: (String) -> Unit = { route -> stack = ArrayList(stack + route) }
     val back: () -> Unit = { stack = ArrayList(stack.dropLast(1)) }
     BackHandler(enabled = stack.size > 1, onBack = back)
 
@@ -48,6 +48,7 @@ fun App(repository: Repository) {
                     stack = ArrayList(stack.dropLast(2) + "laporan|${route[1]}")
                 }
                 "laporan" -> ReportScreen(repository, route[1])
+                "rtl" -> FollowUpScreen(repository, route[1], back)
                 "indikator" -> IndicatorScreen(repository, route[1], route[2].toInt()) { next ->
                     if (next == null) back()
                     else stack = ArrayList(stack.dropLast(1) + "indikator|${route[1]}|$next")

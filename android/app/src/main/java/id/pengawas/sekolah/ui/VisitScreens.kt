@@ -27,7 +27,16 @@ fun IndicatorListScreen(repository: Repository, visitId: String, open: (String) 
     val indicators = remember { repository.indicators() }
     val answers = remember { repository.answers(visitId) }
     val filled = answers.values.count { it.score != null }
+    val visit = remember { repository.visit(visitId) }
+    val followUps = remember { repository.followUps(visit.schoolId, visitId) }
     Screen("Indikator: $filled dari ${indicators.size}") {
+        LocationSection(repository, visitId)
+        if (followUps.isNotEmpty()) {
+            val checked = followUps.count { it.status != null }
+            OutlinedButton(onClick = { open("rtl|$visitId") }) {
+                Text("Cek tindak lanjut: $checked dari ${followUps.size}")
+            }
+        }
         indicators.groupBy { it.group }.forEach { (group, items) ->
             Text(group, style = MaterialTheme.typography.titleMedium)
             items.forEach { item ->

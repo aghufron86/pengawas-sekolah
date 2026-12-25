@@ -104,6 +104,9 @@ fun ReviewScreen(repository: Repository, visitId: String, onFinal: () -> Unit) {
         if (empty.isNotEmpty()) {
             Text("Belum diisi: nomor ${empty.joinToString { it.order.toString() }}")
         }
+        val unchecked = repository.followUps(visit.schoolId, visitId).count { it.status == null }
+        if (unchecked > 0) Text("Tindak lanjut belum dicek: $unchecked")
+        if (visit.location == null) Text("Lokasi belum direkam.")
         SignaturePad("Pengawas: ${visit.supervisor}", supervisorPad)
         Field("Nama kepala sekolah", principal) { principal = it }
         SignaturePad("Kepala sekolah", principalPad)

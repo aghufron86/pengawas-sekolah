@@ -75,11 +75,17 @@ fun SchoolScreen(repository: Repository, schoolId: String, open: (String) -> Uni
     var stage by rememberSaveable { mutableStateOf(STAGES.first()) }
     Screen(school.name) {
         Text("Kepala sekolah: ${school.principal ?: "-"}")
+        Text("Rekomendasi belum selesai: ${repository.followUps(schoolId).size}")
         Text("Visitasi baru", style = MaterialTheme.typography.titleMedium)
         STAGES.forEach {
             FilterChip(selected = it == stage, onClick = { stage = it }, label = { Text(label(it)) })
         }
-        Button(onClick = { open("visitasi|${repository.createVisit(schoolId, stage)}") }) {
+        Button(onClick = {
+            val id = repository.createVisit(schoolId, stage)
+            open("visitasi|$id")
+            // Cek tindak lanjut tampil lebih dulu bila ada rekomendasi lama.
+            if (repository.followUps(schoolId, id).isNotEmpty()) open("rtl|$id")
+        }) {
             Text("Mulai visitasi")
         }
         Text("Riwayat", style = MaterialTheme.typography.titleMedium)

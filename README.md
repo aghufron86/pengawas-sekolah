@@ -21,7 +21,12 @@ Kode ada di folder `android/`. Buka dengan Android Studio, atau jalankan:
 cd android && ./gradlew assembleDebug
 ```
 
-GitHub Actions juga membuat APK uji (artifact `pengawas-sekolah-apk`).
+GitHub Actions juga membuat APK:
+
+- `pengawas-sekolah-apk-tetap`: dari `main`, ditandatangani kunci tetap, sehingga bisa diperbarui tanpa menghapus data.
+- `pengawas-sekolah-apk-uji`: dengan kunci sementara, hanya untuk percobaan.
+
+Kunci tetap dibaca dari secret `KEYSTORE_BASE64` dan `KEYSTORE_PASSWORD` (alias `pengawas`). Jika Anda membuat salinan repo ini, pakai kunci Anda sendiri.
 
 ## Database
 

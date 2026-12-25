@@ -19,13 +19,37 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Siapkan kunci tanda tangan
+        env:
+          # Kunci tetap hanya dipakai untuk build dari main, bukan pull request.
+          KEYSTORE_BASE64: ${{ github.ref == 'refs/heads/main' && secrets.KEYSTORE_BASE64 || '' }}
+          SECRET_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.KEYSTORE_PASSWORD || '' }}
+        run: |
+          file="$RUNNER_TEMP/kunci.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$file"
+            password="$SECRET_PASSWORD"
+            jenis=tetap
+          else
+            password="hanya-untuk-uji"
+            keytool -genkeypair -keystore "$file" -storepass "$password" -alias pengawas \
+              -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Uji"
+            jenis=uji
+          fi
+          {
+            echo "KEYSTORE_FILE=$file"
+            echo "KEYSTORE_PASSWORD=$password"
+            echo "JENIS=$jenis"
+          } >> "$GITHUB_ENV"
       - name: Uji dan buat APK
         working-directory: android
-        run: ./gradlew testDebugUnitTest assembleDebug
+        run: |
+          ./gradlew testDebugUnitTest assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "pengawas-sekolah-$JENIS.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: pengawas-sekolah-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: pengawas-sekolah-apk-${{ env.JENIS }}
+          path: android/pengawas-sekolah-${{ env.JENIS }}.apk
 
   uji-emulator:
     runs-on: ubuntu-latest

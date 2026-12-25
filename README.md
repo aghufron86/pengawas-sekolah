@@ -2,7 +2,7 @@
 
 Rencana aplikasi Android untuk membantu pengawas sekolah mencatat visitasi di lapangan, termasuk tanpa sinyal internet.
 
-**Status:** tahap rancangan. Yang tersedia baru skema database; aplikasi Android belum dibuat.
+**Status:** versi awal. Aplikasi sudah bisa mencatat profil, sekolah, visitasi, dan 22 indikator, mengambil foto bukti, menerima tanda tangan di layar, dan membuat Berita Acara PDF (format sementara). GPS, tindak lanjut, dan cadangan Drive belum dibuat.
 
 ## Rencana fitur versi pertama
 
@@ -12,6 +12,16 @@ Rencana aplikasi Android untuk membantu pengawas sekolah mencatat visitasi di la
 - Pemantauan rencana tindak lanjut (Belum, Proses, Selesai)
 - Berita Acara PDF
 - Salinan data ke Google Drive milik pengawas sendiri
+
+## Membangun aplikasi
+
+Kode ada di folder `android/`. Buka dengan Android Studio, atau jalankan:
+
+```bash
+cd android && ./gradlew assembleDebug
+```
+
+GitHub Actions juga membuat APK uji (artifact `pengawas-sekolah-apk`).
 
 ## Database
 

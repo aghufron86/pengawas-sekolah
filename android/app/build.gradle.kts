@@ -12,10 +12,22 @@ android {
         applicationId = "id.pengawas.sekolah"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3"
+        // Nomor build GitHub membuat setiap APK baru bisa menimpa yang lama.
+        versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 0)
+        versionName = "0.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    // Kunci tanda tangan diambil dari lingkungan; tidak pernah disimpan di repo.
+    val keystore = System.getenv("KEYSTORE_FILE")
+    if (!keystore.isNullOrEmpty()) {
+        signingConfigs.create("release") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = "pengawas"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
+    buildTypes.getByName("release") { signingConfig = signingConfigs.findByName("release") }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

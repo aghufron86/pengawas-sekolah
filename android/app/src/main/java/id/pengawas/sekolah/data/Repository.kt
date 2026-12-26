@@ -54,6 +54,11 @@ class Repository(context: Context) {
         })
     }
 
+    /** Menutup database sebelum disalin atau diganti; akan terbuka lagi saat dipakai. */
+    fun close() = helper.close()
+
+    fun hasVisits(): Boolean = query("SELECT id FROM visitasi LIMIT 1") { 1 }.isNotEmpty()
+
     fun schools(): List<School> = query(
         "SELECT id, npsn, nama, kepsek_nama FROM sekolah WHERE deleted_at IS NULL ORDER BY nama"
     ) { School(it.getString(0), it.getString(1), it.getString(2), it.getString(3)) }

@@ -5,6 +5,8 @@ import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import id.pengawas.sekolah.backup.restoreBackup
+import id.pengawas.sekolah.backup.writeBackup
 import id.pengawas.sekolah.data.Answer
 import id.pengawas.sekolah.data.Location
 import id.pengawas.sekolah.data.Repository
@@ -89,5 +91,26 @@ class VisitFlowTest {
         assertEquals(2, repository.followUps(school, second).size)
         assertEquals(8.0, repository.visit(second).location!!.accuracy, 0.0)
         assertTrue(createReport(context, repository, second).length() > 0)
+
+        // Cadangkan, hapus semua data, lalu pulihkan.
+        val zip = File(context.cacheDir, "uji.zip")
+        repository.close()
+        writeBackup(context, zip)
+        context.deleteDatabase("pengawas.db")
+        File(context.filesDir, "foto").deleteRecursively()
+        File(context.filesDir, "ttd").deleteRecursively()
+        restoreBackup(context, zip)
+        val restored = Repository(context)
+        assertEquals(2, restored.visits(school).size)
+        val photos = restored.photos(visit, indicators[1].id)
+        assertEquals(3, photos.size)
+        assertTrue(photos.all { File(it.path).isFile })
+        assertTrue(restored.signatures(second).all { File(it.path).isFile })
+
+        // File rusak tidak boleh menghapus data yang ada.
+        val broken = File(context.cacheDir, "rusak.zip").apply { writeText("bukan zip") }
+        restored.close()
+        assertThrows(IllegalArgumentException::class.java) { restoreBackup(context, broken) }
+        assertEquals(2, Repository(context).visits(school).size)
     }
 }

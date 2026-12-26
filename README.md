@@ -2,7 +2,7 @@
 
 Rencana aplikasi Android untuk membantu pengawas sekolah mencatat visitasi di lapangan, termasuk tanpa sinyal internet.
 
-**Status:** versi awal. Aplikasi sudah bisa mencatat profil, sekolah, visitasi, dan 22 indikator, mengambil foto bukti, menerima tanda tangan di layar, dan membuat Berita Acara PDF (format sementara), memeriksa tindak lanjut kunjungan sebelumnya, dan merekam lokasi GPS. Cadangan Drive belum dibuat.
+**Status:** versi awal. Aplikasi sudah bisa mencatat profil, sekolah, visitasi, dan 22 indikator, mengambil foto bukti, menerima tanda tangan di layar, dan membuat Berita Acara PDF (format sementara), memeriksa tindak lanjut kunjungan sebelumnya, merekam lokasi GPS, serta mencadangkan dan memulihkan data lewat Google Drive.
 
 ## Rencana fitur versi pertama
 
@@ -27,6 +27,16 @@ GitHub Actions juga membuat APK:
 - `pengawas-sekolah-apk-uji`: dengan kunci sementara, hanya untuk percobaan.
 
 Kunci tetap dibaca dari secret `KEYSTORE_BASE64` dan `KEYSTORE_PASSWORD` (alias `pengawas`). Jika Anda membuat salinan repo ini, pakai kunci Anda sendiri.
+
+## Cadangan Google Drive
+
+Aplikasi hanya meminta izin `drive.file`, yaitu akses ke file buatannya sendiri. Di [Google Cloud Console](https://console.cloud.google.com):
+
+1. Buat project, lalu aktifkan **Google Drive API**.
+2. Di **Google Auth Platform**, isi informasi aplikasi dengan audiens **External**, lalu tambahkan akun penguji.
+3. Di **Clients**, buat OAuth client jenis **Android** dengan package name `id.pengawas.sekolah` dan SHA-1 kunci tanda tangan APK (tercantum pada ringkasan build di GitHub Actions).
+
+Tidak ada client ID atau kata sandi yang perlu dimasukkan ke dalam kode.
 
 ## Database
 

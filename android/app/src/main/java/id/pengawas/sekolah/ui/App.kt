@@ -38,8 +38,11 @@ fun App(repository: Repository) {
         Surface(Modifier.fillMaxSize()) {
             val route = stack.last().split("|")
             when (route[0]) {
-                "profil" -> ProfileScreen(repository) { stack = arrayListOf("beranda") }
+                "profil" -> ProfileScreen(repository, { open("cadangan") }) { stack = arrayListOf("beranda") }
                 "beranda" -> HomeScreen(repository, open)
+                "cadangan" -> BackupScreen(repository) {
+                    stack = arrayListOf(if (repository.hasSupervisor()) "beranda" else "profil")
+                }
                 "tambah" -> AddSchoolScreen(repository, back)
                 "sekolah" -> SchoolScreen(repository, route[1], open)
                 "visitasi" -> IndicatorListScreen(repository, route[1], open)
